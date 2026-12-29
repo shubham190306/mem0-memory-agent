@@ -1,0 +1,4 @@
+__pycache__/
+memories.json
+demo_memories.json
+*.muse-github-snapshot-sync.json

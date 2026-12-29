@@ -1,1 +1,79 @@
-# memo0-memory-agent
+# Self-Learning AI Agent (Long-Term Memory) — Local Demo
+
+Built from Dave Ebbelaar's video *"How to Build Self-Learning AI Agents
+(Python Tutorial)"* (Mem0 + Qdrant). This version runs **free, offline,
+with no API key** — same architecture, local parts swapped in.
+
+## Simple explanation
+
+Normal chatbot = student with no notebook. Chat ends, everything forgotten.
+
+This agent = student with a notebook:
+1. You tell it a fact → it writes the fact in the notebook.
+2. Later (even after restart) you ask a question → it searches the
+   notebook, finds the matching page, answers from it.
+3. Fact changes ("I live in Bengaluru now") → it crosses out the old
+   line and writes the new one. No duplicates.
+4. You say "forget ..." → it tears out that page.
+
+"Self-learning" does **not** mean the model retrains itself. It means
+long-term memory stored outside the model. This is RAG where the
+documents are the user's own facts.
+
+## Video stack vs this demo
+
+| Job | Video | Here (`memory_agent.py`) |
+|---|---|---|
+| Extract facts from chat | LLM via Mem0 | Rule-based extractor (regex patterns) |
+| Text → vector | Embedding model | Hashing TF embedder + synonyms + stemming |
+| Vector database | Qdrant | JSON file + cosine similarity |
+| Answer using memories | LLM | Template answer citing the memory + match score |
+
+`mem0_real.py` has the real Mem0 Cloud / Mem0 OSS + Qdrant code for
+when an API key is available. It is reference code, not run by the demo.
+
+## Run it
+
+```bash
+python3 demo.py              # scripted: learn -> restart -> recall -> update -> forget
+python3 memory_agent.py      # chat with it yourself
+python3 -m unittest -v       # 8 tests
+```
+
+Try in interactive mode: `My name is Aarav`, stop it, start it again,
+ask `What is my name?` — it still knows. That restart is the whole point.
+
+## Product decisions built in (interview material)
+
+- **Per-user isolation** — Priya can never recall Aarav's memories.
+- **Conflict update, not duplication** — new city replaces old city,
+  old value kept in `history` for audit.
+- **Forget command** — user can delete a memory (privacy/consent).
+- **No bluffing** — unknown question gets "I don't have a memory for
+  that", never an invented answer.
+- **Precision guard** — synonyms boost ranking but an exact word must
+  match, so "favourite project" can't wrongly recall "likes Python"
+  after the real memory is deleted. (Found by running the demo, fixed,
+  covered by a test.)
+
+## Honest limits
+
+- Rule extractor only catches known sentence shapes; an LLM extractor
+  (Mem0) catches free-form facts. This is the biggest gap.
+- Hashing TF vectors match words, not meaning; real embeddings match
+  meaning ("home" ≈ "city") without a hand-written synonym list.
+- No LLM answer generation, so replies quote the memory directly.
+- JSON file is fine for a demo; Qdrant/pgvector is the production step.
+
+## Interview lines
+
+- "I built a long-term-memory agent: fact extraction, vector storage,
+  similarity retrieval, conflict resolution, and a forget flow — the
+  same architecture as Mem0 + Qdrant, implemented locally with no API
+  dependency so every part is inspectable."
+- "Memory is a product decision, not just a feature: in OfferShield I
+  deliberately stored nothing for privacy; here remembering *is* the
+  value, so I added per-user isolation and deletion."
+- Cross-questions to expect: wrong memory saved? stale/conflicting
+  facts? consent and deletion? how do you eval recall precision?
+  cost/latency of retrieving on every message?
