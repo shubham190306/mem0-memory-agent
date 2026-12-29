@@ -5,74 +5,22 @@ Architecture (same as the Mem0 video, swapped for free local parts):
   Video (Mem0 + Qdrant + LLM)          This demo (pure Python stdlib)
   -----------------------------------   -----------------------------------
   LLM extracts facts from chat       -> Rule-based fact extractor
-  Embedding model turns text->vector -> Hashing TF embedder (+ synonyms)
+  Embedding model turns text->vector -> bge-small sentence embeddings
+                                        (GloVe / hashing fallbacks, see
+                                        embeddings.py + eval_recall.py)
   Qdrant vector database             -> JSON file + cosine similarity
   LLM answers using memories         -> Template answer citing the memory
 
 Swap path to the real thing: see mem0_real.py.
 """
 
-import hashlib
 import json
-import math
 import os
 import re
 import uuid
-from collections import Counter
 from datetime import datetime, timezone
 
-# ---------------------------------------------------------------- embedder
-
-STOPWORDS = {
-    "the", "a", "an", "is", "are", "am", "i", "my", "me", "do", "does",
-    "what", "where", "who", "when", "how", "in", "at", "of", "to", "and",
-    "you", "your", "it", "that", "this", "for", "on", "with",
-}
-
-# Small synonym bridge so "Where do I live?" can find "city: Pune".
-SYNONYMS = {
-    "live": ["city", "home"], "city": ["live", "home"], "home": ["live", "city"],
-    "study": ["college", "course", "degree"], "college": ["study", "university"],
-    "university": ["college", "study"], "course": ["study", "degree"],
-    "like": ["favourite", "prefer", "love"], "love": ["like", "favourite"],
-    "favourite": ["like", "prefer"], "favorite": ["like", "prefer"],
-    "prefer": ["like", "favourite"], "name": ["called"], "called": ["name"],
-    "allergic": ["allergy"], "allergy": ["allergic"],
-    "work": ["job"], "job": ["work"], "goal": ["want", "aim"],
-}
-
-
-def _stem(token):
-    """Crude stemmer so 'studies' matches 'study', 'lives' matches 'live'."""
-    if len(token) > 4 and token.endswith("ies"):
-        return token[:-3] + "y"
-    if len(token) > 3 and token.endswith("s") and not token.endswith("ss"):
-        return token[:-1]
-    return token
-
-
-def tokenize(text):
-    return [_stem(t) for t in re.findall(r"[a-z0-9]+", text.lower())
-            if t not in STOPWORDS]
-
-
-def embed(text):
-    """Sparse TF vector (dict token -> weight), L2-normalised."""
-    tokens = tokenize(text)
-    counts = Counter(tokens)
-    for tok in tokens:                       # synonym expansion, half weight
-        for syn in SYNONYMS.get(tok, []):
-            counts[syn] += 0.5
-    for a, b in zip(tokens, tokens[1:]):     # bigrams catch phrases
-        counts[f"{a}_{b}"] += 1
-    norm = math.sqrt(sum(v * v for v in counts.values())) or 1.0
-    return {k: v / norm for k, v in counts.items()}
-
-
-def cosine(vec_a, vec_b):
-    if len(vec_a) > len(vec_b):
-        vec_a, vec_b = vec_b, vec_a
-    return sum(w * vec_b.get(k, 0.0) for k, w in vec_a.items())
+from embeddings import get_embedder, tokenize
 
 
 # ------------------------------------------------------------ fact extractor
@@ -93,7 +41,8 @@ PATTERNS = [
      "User's favourite {1} is {2}"),
     (r"i am allergic to (.+)", "allergy:{1}", "User is allergic to {1}"),
     (r"i (?:really )?(?:like|love|prefer) (.+)", "like:{1}", "User likes {1}"),
-    (r"i work (?:as|at) (.+)", "job", "User works {1}"),
+    (r"i work as (.+)", "job", "User works as {1}"),
+    (r"i work at (.+)", "job", "User works at {1}"),
     (r"my goal is (.+)", "goal", "User's goal is {1}"),
     (r"remember (?:that )?(.+)", "note:{1}", "User asked to remember: {1}"),
 ]
@@ -123,8 +72,11 @@ def extract_facts(message):
 class MemoryStore:
     """Qdrant's job in the video: store vectors, search by similarity."""
 
-    def __init__(self, path="memories.json"):
+    def __init__(self, path="memories.json", embedder="hashing"):
         self.path = path
+        self.embedder = (get_embedder(embedder)
+                         if isinstance(embedder, str) else embedder)
+        self._vector_cache = {}   # (memory id, text) -> vector
         self.memories = []
         if os.path.exists(path):
             with open(path) as f:
@@ -156,19 +108,28 @@ class MemoryStore:
         self._save()
         return mem, "saved"
 
-    def search(self, user_id, query, top_k=3, threshold=0.25):
-        q_vec = embed(query)
+    def search(self, user_id, query, top_k=3, threshold=None):
+        if threshold is None:
+            threshold = self.embedder.threshold
+        q_vec = self.embedder.embed(query)
         q_tokens = set(tokenize(query))
         scored = []
         for mem in self.memories:
             if mem["user_id"] != user_id:      # per-user isolation
                 continue
-            # Precision guard: synonyms may boost ranking, but at least one
-            # exact word must match — else "favourite project" would recall
-            # "likes Python" through the favourite~like synonym bridge.
-            if not q_tokens & set(tokenize(f"{mem['key']} {mem['text']}")):
+            # Precision guard (word-matching embedder only): synonyms may
+            # boost ranking, but at least one exact word must match — else
+            # "favourite project" would recall "likes Python" through the
+            # favourite~like synonym bridge. Semantic embedders don't need
+            # it; meaning-matching is their whole point.
+            if self.embedder.needs_exact_token and not (
+                    q_tokens & set(tokenize(f"{mem['key']} {mem['text']}"))):
                 continue
-            score = cosine(q_vec, embed(f"{mem['key']} {mem['text']}"))
+            cache_key = (mem["id"], mem["text"])
+            if cache_key not in self._vector_cache:
+                self._vector_cache[cache_key] = self.embedder.embed(
+                    self.embedder.memory_text(mem))
+            score = self.embedder.cosine(q_vec, self._vector_cache[cache_key])
             if score >= threshold:
                 scored.append((score, mem))
         scored.sort(key=lambda pair: pair[0], reverse=True)
@@ -195,8 +156,8 @@ QUESTION_STARTERS = ("what", "where", "who", "when", "how", "do i", "did i",
 
 
 class MemoryAgent:
-    def __init__(self, store_path="memories.json"):
-        self.store = MemoryStore(store_path)
+    def __init__(self, store_path="memories.json", embedder="hashing"):
+        self.store = MemoryStore(store_path, embedder=embedder)
 
     def chat(self, user_id, message):
         msg = message.strip()
@@ -234,8 +195,11 @@ class MemoryAgent:
 
 
 if __name__ == "__main__":
-    agent = MemoryAgent()
-    print("Memory agent ready. Chat as user 'demo'. Ctrl+C to stop.")
+    import sys
+    chosen = sys.argv[1] if len(sys.argv) > 1 else "auto"
+    agent = MemoryAgent(embedder=chosen)
+    print(f"Memory agent ready (embedder: {agent.store.embedder.name}). "
+          "Chat as user 'demo'. Ctrl+C to stop.")
     print("Try: 'My name is Aarav' -> restart -> 'What is my name?'")
     while True:
         try:

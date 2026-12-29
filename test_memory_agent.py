@@ -64,5 +64,19 @@ class TestMemoryAgent(unittest.TestCase):
         self.assertEqual(len(self.agent.store.get_all("aarav")), 1)
 
 
+    def test_embedder_memory_text_enrichment(self):
+        from embeddings import BgeEmbedder, HashingEmbedder
+        mem = {"key": "city", "text": "User lives in Pune"}
+        self.assertIn("city", HashingEmbedder.memory_text(mem))
+        # Semantic embedders index the memory with question-side keywords.
+        self.assertIn("based", BgeEmbedder.memory_text(mem))
+
+    def test_auto_embedder_falls_back_without_dependencies(self):
+        from embeddings import get_embedder
+        embedder = get_embedder("auto")   # strongest available, never crashes
+        self.assertIn(embedder.name, ("bge", "glove", "hashing"))
+        self.assertIsInstance(embedder.threshold, float)
+
+
 if __name__ == "__main__":
     unittest.main()

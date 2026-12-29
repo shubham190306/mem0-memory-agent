@@ -1,0 +1,212 @@
+[
+  {
+    "embedder": "hashing",
+    "top1_accuracy": "8/18",
+    "top1_pct": 44.4,
+    "ranking_top1": "9/18",
+    "false_alarms": "3/6",
+    "median_latency_ms": 0.06,
+    "misses": [
+      [
+        "Who am I?",
+        "name",
+        null
+      ],
+      [
+        "What should you call me?",
+        "name",
+        null
+      ],
+      [
+        "Where am I based?",
+        "city",
+        null
+      ],
+      [
+        "Which college do I attend?",
+        "education",
+        null
+      ],
+      [
+        "What degree am I pursuing?",
+        "education",
+        null
+      ],
+      [
+        "What programming language do I enjoy?",
+        "like:python",
+        null
+      ],
+      [
+        "Which project am I most proud of?",
+        "favourite_project",
+        null
+      ],
+      [
+        "Which food is dangerous for me?",
+        "allergy:peanuts",
+        null
+      ],
+      [
+        "What should I avoid eating?",
+        "allergy:peanuts",
+        null
+      ],
+      [
+        "What am I aiming for?",
+        "goal",
+        null
+      ],
+      [
+        "What is my favourite movie?",
+        null,
+        "favourite_project"
+      ],
+      [
+        "What is my mother's name?",
+        null,
+        "name"
+      ],
+      [
+        "What is my pet's name?",
+        null,
+        "name"
+      ]
+    ]
+  },
+  {
+    "embedder": "glove",
+    "top1_accuracy": "8/18",
+    "top1_pct": 44.4,
+    "ranking_top1": "13/18",
+    "false_alarms": "5/6",
+    "median_latency_ms": 0.08,
+    "misses": [
+      [
+        "Who am I?",
+        "name",
+        null
+      ],
+      [
+        "Where do I live?",
+        "city",
+        null
+      ],
+      [
+        "Where am I based?",
+        "city",
+        "job"
+      ],
+      [
+        "What do I study?",
+        "education",
+        null
+      ],
+      [
+        "Which college do I attend?",
+        "education",
+        "city"
+      ],
+      [
+        "What degree am I pursuing?",
+        "education",
+        null
+      ],
+      [
+        "Do I like Python?",
+        "like:python",
+        "name"
+      ],
+      [
+        "What programming language do I enjoy?",
+        "like:python",
+        "education"
+      ],
+      [
+        "What am I allergic to?",
+        "allergy:peanuts",
+        null
+      ],
+      [
+        "What am I aiming for?",
+        "goal",
+        null
+      ],
+      [
+        "What is my blood group?",
+        null,
+        "city"
+      ],
+      [
+        "What is my favourite movie?",
+        null,
+        "favourite_project"
+      ],
+      [
+        "What is my mother's name?",
+        null,
+        "name"
+      ],
+      [
+        "What is my phone number?",
+        null,
+        "name"
+      ],
+      [
+        "What is my pet's name?",
+        null,
+        "name"
+      ]
+    ]
+  },
+  {
+    "embedder": "bge",
+    "top1_accuracy": "10/18",
+    "top1_pct": 55.6,
+    "ranking_top1": "17/18",
+    "false_alarms": "0/6",
+    "median_latency_ms": 6.96,
+    "misses": [
+      [
+        "Who am I?",
+        "name",
+        null
+      ],
+      [
+        "What should you call me?",
+        "name",
+        null
+      ],
+      [
+        "Where do I live?",
+        "city",
+        null
+      ],
+      [
+        "Where am I based?",
+        "city",
+        null
+      ],
+      [
+        "What do I study?",
+        "education",
+        null
+      ],
+      [
+        "Which college do I attend?",
+        "education",
+        null
+      ],
+      [
+        "What degree am I pursuing?",
+        "education",
+        null
+      ],
+      [
+        "What programming language do I enjoy?",
+        "like:python",
+        null
+      ]
+    ]
+  }
+]
