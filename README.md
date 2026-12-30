@@ -1,9 +1,5 @@
 # Self-Learning AI Agent (Long-Term Memory) — Local Demo
 
-Built from Dave Ebbelaar's video *"How to Build Self-Learning AI Agents
-(Python Tutorial)"* (Mem0 + Qdrant). This version runs **free, offline,
-with no API key** — same architecture, local parts swapped in.
-
 ## Simple explanation
 
 Normal chatbot = student with no notebook. Chat ends, everything forgotten.
