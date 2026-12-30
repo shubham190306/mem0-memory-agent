@@ -1,5 +1,5 @@
 """
-The video's real stack (Mem0 + Qdrant), for when an API key is available.
+Production stack (Mem0 + Qdrant), for when an API key is available.
 NOT run by the demo — memory_agent.py is the zero-key local version with
 the same architecture. Verify current API against docs.mem0.ai before use.
 
@@ -13,7 +13,7 @@ import os
 
 
 def cloud_example():
-    """Mem0 Cloud (video, 9:11) — hosted memory, just an API key."""
+    """Mem0 Cloud — hosted memory, just an API key."""
     from mem0 import MemoryClient
 
     client = MemoryClient(api_key=os.environ["MEM0_API_KEY"])
@@ -26,7 +26,7 @@ def cloud_example():
 
 
 def open_source_example():
-    """Mem0 OSS + Qdrant (video, 10:44 and 13:11) — self-hosted vectors."""
+    """Mem0 OSS + Qdrant — self-hosted vectors."""
     from mem0 import Memory
 
     config = {

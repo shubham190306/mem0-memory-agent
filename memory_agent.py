@@ -1,8 +1,8 @@
 """
 Self-learning AI agent with long-term memory — local, zero-API-key version.
 
-Architecture (same as the Mem0 video, swapped for free local parts):
-  Video (Mem0 + Qdrant + LLM)          This demo (pure Python stdlib)
+Architecture (Mem0-style, implemented with free local parts):
+  Production (Mem0 + Qdrant + LLM)     This implementation
   -----------------------------------   -----------------------------------
   LLM extracts facts from chat       -> Rule-based fact extractor
   Embedding model turns text->vector -> bge-small sentence embeddings
@@ -70,7 +70,7 @@ def extract_facts(message):
 # -------------------------------------------------------------- memory store
 
 class MemoryStore:
-    """Qdrant's job in the video: store vectors, search by similarity."""
+    """Vector store: persist memories, search by similarity."""
 
     def __init__(self, path="memories.json", embedder="hashing"):
         self.path = path

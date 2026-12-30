@@ -1,4 +1,14 @@
-# Self-Learning AI Agent (Long-Term Memory) — Local Demo
+# Memory Agent — Long-Term Memory for AI Agents
+
+An AI agent that remembers facts about its users across sessions: it
+extracts facts from conversation, stores them as searchable memories,
+recalls the relevant ones when asked, updates them when they change,
+and deletes them on request.
+
+Built to explore how production memory systems (Mem0-style) work under
+the hood — implemented locally in Python so every part is inspectable,
+with a measured evaluation of recall quality. Runs **free and offline,
+with no API key**.
 
 ## Simple explanation
 
@@ -16,17 +26,17 @@ This agent = student with a notebook:
 long-term memory stored outside the model. This is RAG where the
 documents are the user's own facts.
 
-## Video stack vs this demo
+## Architecture
 
-| Job | Video | Here (`memory_agent.py`) |
+| Stage | Production memory systems | This implementation |
 |---|---|---|
-| Extract facts from chat | LLM via Mem0 | Rule-based extractor (regex patterns) |
+| Extract facts from chat | LLM extraction (e.g. Mem0) | Rule-based extractor (regex patterns) |
 | Text → vector | Embedding model | bge-small sentence embeddings (384-dim, local ONNX); GloVe + hashing fallbacks |
-| Vector database | Qdrant | JSON file + cosine similarity |
-| Answer using memories | LLM | Template answer citing the memory + match score |
+| Vector storage/search | Vector database (e.g. Qdrant) | JSON store + cosine similarity, per-user isolation |
+| Answer using memories | LLM with retrieved context | Template answer citing the memory + match score |
 
-`mem0_real.py` has the real Mem0 Cloud / Mem0 OSS + Qdrant code for
-when an API key is available. It is reference code, not run by the demo.
+`mem0_real.py` contains the Mem0 Cloud / Mem0 OSS + Qdrant integration
+path for production use. It is reference code, not run by the demo.
 
 ## Run it
 
