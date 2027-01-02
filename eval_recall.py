@@ -8,8 +8,16 @@ don't bluff).
 
 Metrics per embedder:
   top-1 accuracy   — answerable questions whose top memory is the right one
+                     (after the shipped threshold + precision guards; this
+                     is the user-facing number)
+  ranking top-1    — pure ranking with threshold/guards off, so it is not
+                     flattered or filtered by the precision guard
   false alarms     — unanswerable questions that wrongly recalled something
   median latency   — per search, after warm-up
+
+Results are MERGED into eval_results.json: re-running with only some
+embedders installed updates those entries and preserves the rest, so a
+hashing-only run can never downgrade recorded bge/glove results.
 
 Run:  python3 eval_recall.py            (hashing only, zero dependencies)
       pip install -r requirements.txt   (adds GloVe + bge-small)
@@ -74,6 +82,12 @@ def evaluate(embedder_name):
         agent = MemoryAgent(db, embedder=get_embedder(embedder_name))
         for msg in SEED_MESSAGES:
             agent.chat("aarav", msg)
+        seeded = agent.store.get_all("aarav")
+        if len(seeded) != len(SEED_MESSAGES):
+            raise RuntimeError(
+                f"seed extraction shrank the set: {len(seeded)}/"
+                f"{len(SEED_MESSAGES)} memories stored — fix the "
+                f"extractor before trusting these numbers")
         agent.store.search("aarav", "warm up")     # model warm-up, untimed
 
         correct = false_alarms = rank_correct = 0
@@ -86,7 +100,7 @@ def evaluate(embedder_name):
             latencies.append((time.perf_counter() - start) * 1000)
             top_key = hits[0][1]["key"] if hits else None
             ranked = agent.store.search("aarav", question, top_k=1,
-                                        threshold=0.0)
+                                        threshold=-1.0, apply_guards=False)
             if expected and ranked and ranked[0][1]["key"] == expected:
                 rank_correct += 1
             if expected is None:
@@ -111,6 +125,26 @@ def evaluate(embedder_name):
             os.remove(db)
 
 
+def merge_results(results, path="eval_results.json"):
+    """Merge new results into the recorded file, preserving embedders
+    that were not re-run (a hashing-only run must not erase bge/glove)."""
+    merged = {}
+    if os.path.exists(path):
+        try:
+            with open(path) as f:
+                for old in json.load(f):
+                    merged[old["embedder"]] = old
+        except (ValueError, KeyError, TypeError):
+            merged = {}
+    for result in results:
+        merged[result["embedder"]] = result
+    ordered = [merged[name] for name in ("hashing", "glove", "bge")
+               if name in merged]
+    with open(path, "w") as f:
+        json.dump(ordered, f, indent=2)
+    return ordered
+
+
 if __name__ == "__main__":
     results = []
     for name in ("hashing", "glove", "bge"):
@@ -127,6 +161,6 @@ if __name__ == "__main__":
               f"{result['median_latency_ms']} ms/search")
         for q, expected, got in result["misses"]:
             print(f"         miss: {q!r} expected {expected}, got {got}")
-    with open("eval_results.json", "w") as f:
-        json.dump(results, f, indent=2)
-    print("\nSaved eval_results.json")
+    ordered = merge_results(results)
+    print("\nSaved eval_results.json (merged; preserved: "
+          + ", ".join(r["embedder"] for r in ordered) + ")")

@@ -3,9 +3,9 @@
     "embedder": "hashing",
     "top1_accuracy": "8/18",
     "top1_pct": 44.4,
-    "ranking_top1": "9/18",
-    "false_alarms": "3/6",
-    "median_latency_ms": 0.06,
+    "ranking_top1": "12/18",
+    "false_alarms": "0/6",
+    "median_latency_ms": 0.15,
     "misses": [
       [
         "Who am I?",
@@ -56,21 +56,6 @@
         "What am I aiming for?",
         "goal",
         null
-      ],
-      [
-        "What is my favourite movie?",
-        null,
-        "favourite_project"
-      ],
-      [
-        "What is my mother's name?",
-        null,
-        "name"
-      ],
-      [
-        "What is my pet's name?",
-        null,
-        "name"
       ]
     ]
   },

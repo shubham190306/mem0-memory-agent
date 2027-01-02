@@ -15,7 +15,7 @@ def say(agent, user, msg):
 
 
 print("=== Session 1: the agent learns ===")
-agent = MemoryAgent(DB)
+agent = MemoryAgent(DB, embedder="hashing")  # deterministic, zero-dep
 say(agent, "aarav", "My name is Aarav")
 say(agent, "aarav", "I live in Pune")
 say(agent, "aarav", "I study Computer Science at IIIT Naya Raipur")
@@ -25,7 +25,7 @@ say(agent, "aarav", "I am allergic to peanuts")
 
 print("\n=== Session 2: brand-new agent object, same memory file ===")
 print("(This restart is the whole point — memory survives the chat.)")
-agent = MemoryAgent(DB)
+agent = MemoryAgent(DB, embedder="hashing")  # deterministic, zero-dep
 say(agent, "aarav", "What is my name?")
 say(agent, "aarav", "Where do I live?")
 say(agent, "aarav", "What do I study?")

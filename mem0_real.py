@@ -4,9 +4,15 @@ NOT run by the demo — memory_agent.py is the zero-key local version with
 the same architecture. Verify current API against docs.mem0.ai before use.
 
 Setup:
-    pip install mem0ai qdrant-client
+    pip install mem0ai qdrant-client   # pin versions you have verified
     export OPENAI_API_KEY=...        # Mem0 OSS uses an LLM to extract facts
     # or for Mem0 Cloud: export MEM0_API_KEY=...
+
+PRIVACY: the cloud path sends chat content to Mem0 (and the OSS path to
+its configured LLM/embedder provider, OpenAI by default). Memories are
+personal data: get user consent, never send secrets/passwords/OTPs, and
+check the provider's retention/deletion terms before real use. The local
+memory_agent.py path sends nothing anywhere.
 """
 
 import os
